@@ -125,3 +125,64 @@ Each piece has one owner, as in T2-messaging-v1. T3s are written once this T2 is
 - **Hub:** the cloud board that Macs sync promoted namespaces through.
 - **Waker:** one way of nudging one kind of session: `SendMessage`, `codex queue`, a Claude channel, an MCP Events
   subscription, or a scheduled check.
+
+## Rulings and proposals (30 November 2026)
+
+Alastair answered four of the questions. The plan stays a draft until he accepts it.
+
+- **Q1 (namespace), ruled:** "project as namespace is fine". He added: "_ideally_ there would be an _optional_ namespace
+  before a project, so we could have orgs as well. i.e. `org.project.channel`. If possible?"
+  - **Proposal: yes, it fits.** A channel id becomes `project.channel` or `org.project.channel`. Each part has no dots:
+    two parts mean no org, three mean an org. Every channel in the real mailbox today has two parts
+    (`defry.orchestrator` and so on), so nothing existing changes. `mail.py` already accepts dots in names, and works
+    out the project as the first part. v3 makes the parts explicit and stops new names from having a fourth part.
+  - **The owned unit stays the project** (`org.project`, or `project` with no org). An org groups projects for
+    access, so one token can cover all of an org's projects. Promoting an org means promoting each of its projects,
+    which a command can do in one go.
+- **Q2 (where the hub runs):** Alastair asked for a recommendation.
+  - **Recommendation: a Cloudflare Worker with one Durable Object per project.**
+    - A Durable Object is a single-threaded instance with its own SQLite store. One per project gives each owned
+      unit its own ordering and its own lock for free. That is exactly what section 3 of contract v2 asks for.
+    - Durable Objects hold WebSockets natively, and can sleep while holding them, so the sync push costs almost
+      nothing when idle.
+    - Cloudflare has mature support for remote MCP servers, including auth. The hub's MCP endpoint and the Events
+      extension's stream and webhook modes sit naturally on a Worker.
+    - It costs close to nothing at this volume and needs no servers to manage.
+  - **The trade-off:** the hub would be TypeScript, a second language in this repo, and a stack Alastair uses less
+    than Firebase. **Runner-up:** a Firebase project of its own (Firestore, Cloud Run, Auth). It's familiar from
+    defry, and Firestore's listeners and transactions cover the same needs. It needs more glue for WebSockets and the
+    MCP endpoint.
+  - Still Alastair's call.
+- **Q4 and Q5 (takeover and tokens):** Alastair: "that's for you to tell me". Proposal below.
+- **Q8 (mcp_agent_mail), ruled:** "I think we're rolling our own and not using mcp_agent_mail".
+
+### Tokens (proposal for Q5)
+
+- **The hub issues every token.** Alastair holds the only **admin token**, kept in the macOS Keychain on his Mac. Only
+  the admin token can mint or revoke tokens, and write takeovers.
+- **Two kinds of working token:**
+  - A **board token** for each Mac's sync process. The hub only accepts records from it whose `origin` is that board.
+  - An **agent token** for each cloud agent, or each cloud environment. The hub only accepts messages from it whose
+    `from` is that agent's address.
+- **Scope:** each token lists the namespaces it may read and write: a project, or a whole org (`org.*`).
+- **Minting and revoking** are commands on Alastair's Mac, for example `mail.py hub token create --board <id> --scope
+  defry` and `mail.py hub token revoke <token id>`. The token is shown once. The hub keeps only a hash of it.
+  Revocation takes effect immediately.
+- **Where tokens live:** a board token in the Mac's Keychain. An agent token in the cloud environment's secrets or the
+  MCP connector settings. Never in a record, a message or a repo.
+- **Expiry:** no expiry by default, because revocation is immediate. Alastair can set one per token.
+- **A token proves who is writing. It grants nothing else** (principle 9).
+
+### Takeover (proposal for Q4)
+
+- **The normal move is a handover.** The owner writes a handover, the new board accepts, done. Agents can do this,
+  because both ends are working and agree.
+- **A takeover is only for an owner that is gone for good:** a dead Mac, a deleted hub. Only the admin token can write
+  one, so only Alastair can, with `mail.py takeover <namespace> --to <board> --ruling "<his words>"`. It records his
+  words and the next epoch number.
+- **Nothing is lost if the old owner comes back.** On its next sync it sees the higher epoch and becomes a copy.
+  Records it wrote meanwhile still sync, because sync is a union.
+- **If the hub itself is lost,** every Mac that synced a project holds a full copy of it. Alastair starts a new hub
+  and takes the project over to it from any of those copies. Back up the hub anyway.
+- **A local-only project has no copy anywhere else.** If its Mac dies, its mail is gone. That's the price of
+  local-only. Promote anything that matters.

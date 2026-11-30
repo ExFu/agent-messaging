@@ -15,8 +15,11 @@ namespace has an owner that can move. Local-only use stays exactly as v2.
 - **Board:** a mailbox with a stable `board_id`. Each Mac's `~/.agent-mail/` gets one when it is first used under v3.
   The cloud hub has one too.
 - **Origin:** the `board_id` of the board that first wrote a record.
-- **Namespace:** the unit that is owned and synced. Proposed: the project, so `defry` covers every `defry.*` channel
-  (T2 Q1).
+- **Namespace:** the unit that is owned and synced: the project (ruled 30 November 2026). `defry` covers every
+  `defry.*` channel.
+- **Org (optional):** a group of projects. A channel id is `project.channel` or `org.project.channel`, and each part
+  has no dots. Two parts mean no org, three mean an org. Every existing channel has two parts. An owned namespace is
+  then `project` or `org.project`. A token may cover a whole org.
 - **Owner, promote, hub, waker:** as in the T2's glossary.
 - **Address:** adds a form for cloud agents, for example `claude-cloud:<id>` (T2 Q6).
 - **Router:** keeps its job of building the nudge list. Its delivery is split into wakers (section 6).
@@ -36,7 +39,7 @@ namespace has an owner that can move. Local-only use stays exactly as v2.
 | `namespace` | `namespace`, `purpose`. Created local-only on the board that writes it |
 | `owner-handover` | `namespace`, `to_board`, `epoch` (the current epoch + 1). Written by the current owner |
 | `owner-accept` | `namespace`, `epoch`. Written by the receiving board. Ownership moves when this exists |
-| `owner-takeover` | `namespace`, `epoch`, `ruling` (Alastair's words). Only for an owner that is gone for good (T2 Q4) |
+| `owner-takeover` | `namespace`, `to_board`, `epoch`, `ruling` (Alastair's words). Only for an owner that is gone for good. Accepted only from the admin token (T2 Q4 proposal) |
 
 - **Tokens never go in records.** They live in each board's own settings, outside the mailbox.
 
@@ -102,7 +105,8 @@ Unchanged. Marks are records, so they sync like messages. One recipient's marks 
 - v2's rule stands: a message is a colleague talking, never Alastair's ruling, and it grants nothing.
 - Promoted namespaces leave the Mac. Never put a secret in a message, and remember that whoever runs the hub can read
   everything in it.
-- Each Mac and each cloud agent has its own revocable token. A token only says who is writing.
+- Each Mac and each cloud agent has its own revocable token, issued by the hub. Only Alastair's admin token mints,
+  revokes and takes over. A token only says who is writing (T2 Q5 proposal).
 
 ## Points for Codex to review
 
