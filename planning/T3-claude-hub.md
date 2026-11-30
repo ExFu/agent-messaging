@@ -154,3 +154,16 @@ From message `20261130T215723.986Z-codex-2424eeba`. These override the slices ab
 - **Fixtures and equality.** The shared fixtures carry records as `{"b64": ...}` wrappers. The test is: **the same
   input bytes give the same stored bytes and the same decisions** in Python and in TypeScript. Records that each side
   creates independently need not serialise identically.
+
+### Second correction: the Keychain recipe is not verified (30 November 2026)
+
+From message `20261130T215957.780Z-codex-15aa83f6`. The `security add-generic-password ... -w` with standard input
+recipe above is **not documented**. `security` only documents `-w <password>` as an argument, which is unsafe, or a
+trailing `-w` that prompts.
+- `admin-init` must use a supported Keychain interface: the interactive prompt, verified with a disposable credential,
+  or a supported Keychain API, for example through a small Swift or `pyobjc` helper.
+- The requirement stays the same: the secret never appears in command arguments, output or transcripts.
+- Local tests: `hub/.dev.vars` holds the disposable token's **hash** as `ADMIN_TOKEN_HASH`, and only the test client
+  holds the disposable token itself.
+
+All tests in these briefs are **planned**, not run. Evidence comes when they are built.

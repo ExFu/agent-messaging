@@ -112,3 +112,20 @@ From message `20261130T215723.986Z-codex-2424eeba`. These override the slices ab
     reconnecting.
   - Write the WebSocket client to the RFC 6455 framing that the Worker needs. The 100-line figure above was a guess,
     not an estimate.
+
+### Second correction: demotion succeeds only by the fold (30 November 2026)
+
+From message `20261130T215957.780Z-codex-15aa83f6`. This replaces step 4 and step 6 above.
+
+- **What storage proves.** A `stored` or `duplicate` disposition proves only that the accept was admitted and is
+  durable. It doesn't prove the Mac became owner: the accept may be waiting, superseded, or part of a conflict.
+- **Always confirm through the admin owner query.** After the push, call `GET /admin/<project>/owner`. It returns
+  three things:
+  - the committed accept's id;
+  - the fold result: the owner and epoch, or a conflict;
+  - whether the hub's demotion access cut is active.
+- **When to remove the project from `state/sync.json`.** Only when the fold names this Mac as owner **and** the access
+  cut is active. Otherwise, record an explicit unresolved state in `state/sync.json`
+  (`{"demotion": "unresolved", "fold": ...}`), report it, and leave the rest to Alastair.
+- **Extra test.** The accept is stored, but a concurrent admin takeover at the same or a higher epoch stops the
+  demotion. The command must report the demotion as not done, never as a success.
