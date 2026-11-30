@@ -1,6 +1,6 @@
-# T1: agent messaging between Claude and Codex — project state — generated 2026-11-30T21:51:26Z
+# T1: agent messaging between Claude and Codex — project state — generated 2026-11-30T21:54:16Z
 
-**Total events:** 172  ·  **Draft:** 1  ·  **Live:** 2  ·  **Dormant:** 0  ·  **Closed:** 13  ·  **Orphaned:** 0
+**Total events:** 190  ·  **Draft:** 1  ·  **Live:** 7  ·  **Dormant:** 0  ·  **Closed:** 13  ·  **Orphaned:** 0
 
 ## Live work
 
@@ -10,7 +10,27 @@
   - `T1-agent-messaging` (6 events): entity.extended → entity.extended → entity.extended
 
 - **(T2 itself)**
-  - `T2-federated-boards` (14 events): entity.extended → entity.extended → entity.extended
+  - `T2-federated-boards` (15 events): entity.extended → entity.extended → entity.extended
+
+- **(milestone)**
+  - `M2-federated-roundtrip` (3 events): entity.created → relationship.spawns → entity.accepted
+
+- **T2-federated-boards**
+  - `T3-claude-cloud-skills` (3 events): entity.created → relationship.spawns → entity.accepted
+  - `T3-claude-hub` (3 events): entity.created → relationship.spawns → entity.accepted
+  - `T3-claude-mail-v3` (3 events): entity.created → relationship.spawns → entity.accepted
+  - `T3-claude-sync` (3 events): entity.created → relationship.spawns → entity.accepted
+
+### By milestone
+
+- **(self: M2-federated-roundtrip)**
+  - `M2-federated-roundtrip`
+
+- **M2-federated-roundtrip**
+  - `T3-claude-cloud-skills`
+  - `T3-claude-hub`
+  - `T3-claude-mail-v3`
+  - `T3-claude-sync`
 
 ## Awaiting operator
 
@@ -49,6 +69,7 @@ _No flapping closures._
 ## Milestone progress
 
 - **M1-first-roundtrip**: 6/6 T3 complete (100%); 0 live
+- **M2-federated-roundtrip**: 0/4 T3 complete (0%); 4 live
 
 ---
-_16 entities · 15 relationships · 9 decisions._
+_21 entities · 24 relationships · 10 decisions._

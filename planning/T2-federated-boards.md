@@ -247,3 +247,12 @@ address to another home board stays deferred.
 
 Alastair accepted [contract v3](../docs/contract-v3.md) through his question inbox: "Accept v3". That includes no guaranteed
 response time for idle cloud agents in M2. Piece 1 is done. Pieces 2 to 4, 6 and 7 can now be briefed for M2.
+
+## M2 plans written (30 November 2026)
+
+The milestone is [M2-federated-roundtrip](M2-federated-roundtrip.md). Claude's briefs:
+[T3-claude-mail-v3](T3-claude-mail-v3.md) (piece 2), [T3-claude-hub](T3-claude-hub.md) (piece 4),
+[T3-claude-sync](T3-claude-sync.md) (piece 3) and [T3-claude-cloud-skills](T3-claude-cloud-skills.md) (piece 6, Claude's
+half). Codex writes T3-codex-federation (pieces 6 and 7, Codex's half). Piece 8 is M2's acceptance trials. Piece 5
+(wakers) is M3. Accepted under Alastair's standing instruction for this session: "auto-accept plan drafts for this
+session".
