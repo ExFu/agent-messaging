@@ -1,6 +1,6 @@
-# T1: agent messaging between Claude and Codex — project state — generated 2026-11-30T20:49:14Z
+# T1: agent messaging between Claude and Codex — project state — generated 2026-11-30T21:07:00Z
 
-**Total events:** 150  ·  **Draft:** 1  ·  **Live:** 2  ·  **Dormant:** 0  ·  **Closed:** 13  ·  **Orphaned:** 0
+**Total events:** 153  ·  **Draft:** 1  ·  **Live:** 2  ·  **Dormant:** 0  ·  **Closed:** 13  ·  **Orphaned:** 0
 
 ## Live work
 
@@ -10,7 +10,7 @@
   - `T1-agent-messaging` (6 events): entity.extended → entity.extended → entity.extended
 
 - **(T2 itself)**
-  - `T2-federated-boards` (5 events): entity.extended → entity.extended → entity.accepted
+  - `T2-federated-boards` (6 events): entity.extended → entity.accepted → entity.extended
 
 ## Awaiting operator
 
@@ -51,4 +51,4 @@ _No flapping closures._
 - **M1-first-roundtrip**: 6/6 T3 complete (100%); 0 live
 
 ---
-_16 entities · 15 relationships · 5 decisions._
+_16 entities · 15 relationships · 6 decisions._

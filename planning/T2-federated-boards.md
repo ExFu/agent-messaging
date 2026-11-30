@@ -198,3 +198,10 @@ Still open, and not settled by acceptance:
 - **Q3, Q6, Q7 and Q9.**
 - **Codex's review** of this plan and the contract v3 outline. It is still wanted before contract v3 is written,
   because v3 changes the format both agents share.
+
+## Ruling on Q2 (30 November 2026)
+
+- **Q2 (where the hub runs), ruled:** "Cloudflare Worker", answered through Alastair's question inbox. The hub is a
+  Cloudflare Worker with one Durable Object per project, written in TypeScript. Firebase is no longer in the running.
+- This fixes the hub's platform for piece 4. Piece 4 still waits on contract v3 (piece 1), which waits on Codex's
+  review.

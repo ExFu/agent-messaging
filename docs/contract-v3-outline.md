@@ -48,8 +48,9 @@ namespace has an owner that can move. Local-only use stays exactly as v2.
 - Local storage, the lock and crash recovery are unchanged.
 - **Ingest:** a record arriving from another board goes through the same write path. If its `id` is already present,
   it is skipped. Doing it twice is harmless, which is why sync can safely retry.
-- The cloud hub uses whatever its store gives it (transactions in Firestore, or one Durable Object's single thread)
-  for the same promise: records written once, an order on that board, and no duplicate ids.
+- The cloud hub is a Cloudflare Worker with one Durable Object per project (ruled 30 November 2026). Each Durable
+  Object's single thread and its own SQLite store give the same promise: records written once, an order on that
+  board, and no duplicate ids.
 
 ## 4. Who a message is for: an open point
 
