@@ -21,7 +21,8 @@ namespace has an owner that can move. Local-only use stays exactly as v2.
   has no dots. Two parts mean no org, three mean an org. Every existing channel has two parts. An owned namespace is
   then `project` or `org.project`. A token may cover a whole org.
 - **Owner, promote, hub, waker:** as in the T2's glossary.
-- **Address:** adds a form for cloud agents, for example `claude-cloud:<id>` (T2 Q6).
+- **Address:** adds a form for cloud agents: a stable name tied to the agent's token, for example
+  `claude-cloud:defry-reviewer`. It outlives any one session (ruled 30 November 2026).
 - **Router:** keeps its job of building the nudge list. Its delivery is split into wakers (section 6).
 
 ## 2. Records: changes
@@ -76,7 +77,7 @@ Unchanged. Marks are records, so they sync like messages. One recipient's marks 
   - `codex queue` for local Codex chats.
   - A Claude Code channel push, as an alternative for local Claude sessions.
   - **MCP Events** for any client that supports the extension (`io.modelcontextprotocol/events`, SEP-3415).
-  - Nothing, for cloud agents that check at each turn.
+  - Nothing, for cloud agents that check at each turn. No scheduled cloud check at first (ruled 30 November 2026).
 - **The hub advertises one event type,** `mail.new`. It is subscribed with `{address}`, and its payload is the v2
   nudge text plus the message id. It offers poll mode from day one (it is the inbox query with a cursor), then stream
   and webhook.

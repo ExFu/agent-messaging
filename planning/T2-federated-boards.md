@@ -211,3 +211,15 @@ Still open, and not settled by acceptance:
 - **Q3 (promoting part of a namespace), ruled:** "Whole project syncs", answered through Alastair's question inbox.
   Promoting a project syncs every channel in it. Nothing inside a promoted project can stay on the Mac. Anything
   private goes in a separate project that is never promoted.
+
+## Rulings on Q6, Q7 and Q9 (30 November 2026)
+
+All three were answered through Alastair's question inbox.
+
+- **Q6 (cloud agent addresses), ruled:** "Stable name per agent". A cloud agent's address is a fixed name tied to its
+  agent token, for example `claude-cloud:defry-reviewer`, chosen when the token is created. It outlives any one
+  session, so mail left for it waits for the next session that uses the token.
+- **Q7 (the scheduled cloud check), ruled:** "Not at first". Cloud agents check the inbox at the start of each turn.
+  A scheduled check is added later only if mail sits unanswered.
+- **Q9 (Codex), in progress:** Alastair asked Claude to take the review to Codex directly, in a Codex session he
+  started for this design work, and to use agent messaging for the conversation from then on.
