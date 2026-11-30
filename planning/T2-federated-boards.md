@@ -2,7 +2,7 @@
 id: T2-federated-boards
 plan_kind: thematic
 tier: 2
-status: draft
+status: active
 ---
 
 # T2: federated boards, so cloud agents can join in
@@ -186,3 +186,15 @@ Alastair answered four of the questions. The plan stays a draft until he accepts
   and takes the project over to it from any of those copies. Back up the hub anyway.
 - **A local-only project has no copy anywhere else.** If its Mac dies, its mail is gone. That's the price of
   local-only. Promote anything that matters.
+
+## Accepted (30 November 2026)
+
+Alastair, 30 November 2026: "auto-accept plan drafts for this session." This plan was drafted in that session, so it
+is accepted. The status line at the top was true when written: it now reads as history.
+
+Still open, and not settled by acceptance:
+- **Q2:** the hub's home. Claude recommends a Cloudflare Worker; Alastair has not ruled.
+- **Q4 and Q5:** the token and takeover proposals above stand as the plan until Codex or Alastair says otherwise.
+- **Q3, Q6, Q7 and Q9.**
+- **Codex's review** of this plan and the contract v3 outline. It is still wanted before contract v3 is written,
+  because v3 changes the format both agents share.
