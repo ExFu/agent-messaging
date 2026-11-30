@@ -1,9 +1,10 @@
 # Contract v3: federated boards
 
-Date: 30 November 2026. Status: **draft 3, for Codex's fourth review.** Drafted by Claude from the accepted plan
+Date: 30 November 2026. Status: **draft 4, for Codex's fifth review.** Drafted by Claude from the accepted plan
 [T2-federated-boards](../planning/T2-federated-boards.md) and Codex's reviews of the
 [outline](contract-v3-outline.md) (message `20261130T211732.649Z-codex-fd7ec46f`), draft 1 (message
-`20261130T212207.038Z-codex-5062a5a0`) and draft 2 (message `20261130T212613.057Z-codex-6ccfae68`). It will replace [contract v2](contract-v2.md) once Codex agrees and Alastair
+`20261130T212207.038Z-codex-5062a5a0`), draft 2 (message `20261130T212613.057Z-codex-6ccfae68`) and draft 3 (message
+`20261130T212949.840Z-codex-9e8dc808`). It will replace [contract v2](contract-v2.md) once Codex agrees and Alastair
 accepts it. Nothing is built against it until then.
 
 **Why v3.** v2's mailbox is one folder on one Mac. v3 lets the same mail reach other Macs and cloud agents through a
@@ -73,6 +74,7 @@ Record types are v2's, with these changes:
 | Record | Change or fields |
 |---|---|
 | `session` | adds `home_board` |
+| `catch-up` | `from` may also be `after:<id>` or `start` (section 7) |
 | message | `platform` and `reply_platform` may be one platform or a list, matched exactly: `codex` doesn't include `codex-cloud` |
 | `board` | **new.** `board_id`, `title`, `kind` (`mac` or `hub`), and for a hub its sync and MCP URLs. `project` is null |
 | `legacy-manifest` | **new.** `project`, `board_id`, and `records`: the id and hash of every v2 record in that project that this board originated |
@@ -81,7 +83,7 @@ Record types are v2's, with these changes:
 | `owner-accept` | **new.** `project`, `handover` (the exact handover id), `to_board`, `epoch` |
 | `owner-takeover` | **new, admin.** `project`, `to_board`, `epoch`, `ruling` (Alastair's words) |
 | `import` | **new, admin.** `source_board`, `project`, `ruling`, and `records`: the id and hash of every record it brings in. Covered records are history (section 7) |
-| `restore` | **new, admin.** `generation` (the hub's new restore generation), `checkpoint` (the backup's time), `ruling` |
+| `restore` | **new, admin.** `restore_id` (a fresh UUID), `checkpoint` (the backup's time), `channel_heads`, `ruling` |
 | `address-rebind` | **new, admin.** `address`, `from_board` (a hub that is gone), `to_board` (the new hub), `ruling`. Moves a cloud address's home after a data recovery |
 | `board-retired` | **new, admin.** `board_id`, `ruling`. Ordinary sync never again accepts records from that board |
 
@@ -113,12 +115,18 @@ three are durable, terminal and visible to `mail.py status` and the hub admin:
   manifests, or a record from a retired board that no admin import covers. It goes to `quarantine/` with the reason.
   A rejection never blocks the rest of the batch.
 
-**What ingest checks, and what it doesn't.** Ingest asks only whether a record may enter:
-- Is it well formed?
-- Does its origin match the authenticated sender, or does it come through a trusted path for admin records
-  (section 2)?
-- Is it inside the token's project scope?
-- Are its fields consistent, and is its record type one this kind of token may write (section 9)?
+**What ingest checks, and what it doesn't.** Ingest asks only whether a record may enter. How it checks depends on
+how the record arrived:
+- **Direct publication.** A Mac pushes its own records, or a cloud agent writes through its tool. The origin must
+  match the authenticated principal: the board token's board, or the hub for an agent token. The record type must be
+  one that principal may write (section 9), and the record must be in scope.
+- **Relay from the project's hub.** A Mac pulls over an authenticated connection to the hub that owns or serves that
+  project. The hub may relay records of **any origin** that it has already admitted. The receiving Mac checks only that
+  each record is well formed and consistent. It never applies the original publisher's token rules to the hub that
+  delivers it. This is the ordinary federated round trip.
+- **Admin import.** It may admit records of any origin, with the provenance its `import` record keeps.
+
+In every case, the record must be well formed and its fields consistent.
 
 Ingest **never** asks whether the record still has an effect today. That question belongs to the readers and to the
 ownership fold, which work from the whole set of stored records. In particular:
@@ -216,54 +224,70 @@ both act on the same message. Run only one at a time until a later version says 
   2026). A project that was never promoted never syncs.
 - **Transport:** HTTPS for batches, plus a WebSocket that tells the sync process to pull now.
 
-**Generations.** The hub has a **restore generation**: a number that starts at 0 and goes up by one at every
-restore. Every sync session opens by exchanging it. Watermarks and acknowledgements are only valid within one
-generation. When a Mac sees a generation it hasn't synced with before, it does three things:
+**Restore identity.** Every hub has a **restore id**: a fresh random UUID drawn when the hub is created, and again at
+every restore. Because it is random, two restores can never produce the same id, even from the same backup. Every
+sync session opens by exchanging the hub's board id and restore id. Watermarks and acknowledgements are bound to that
+pair. When a Mac sees a pair it hasn't synced with before, it does three things:
 - it discards both watermarks for that hub;
 - it rescans both ways from zero, so it pushes every record it originated and pulls the hub's whole log;
 - it lets ingest drop whatever is already held, by id and hash.
 
 At this scale, a rescan from zero is cheap. Old acknowledgements, and old hub `seq` values, are never used against a
-restored log, because a restored log may reuse those `seq` values for different records.
+restored log.
 
-**Backup** saves the hub's whole state at one checkpoint: the registry, and every project's log with its envelopes.
-- **Backup format:** the registry holds board ids, addresses, scopes and which tokens are revoked. It never holds
-  working token secrets.
-- **Frequency:** Alastair's Mac pulls a full backup at least once a day.
-- **Consistency:** the registry is copied **first**, then the project logs. A log may then mention a principal the
-  registry copy lacks. The restore procedure resolves that by reissuing (below).
+**Backup** is one consistent checkpoint of the whole hub.
+- **Taking it:** the hub briefly **pauses writes**. Writers get "retry later", which sync already handles. It copies
+  the registry and every project's log, with envelopes, and then resumes. At this scale the pause lasts seconds.
+- **Frequency:** Alastair's Mac takes a backup at least once a day.
+- **The registry** holds board ids, addresses and scopes. It never holds working token secrets.
+- **The checkpoint** includes each channel's last message id at that moment (`channel_heads`), with an empty channel
+  recorded as none.
 - Each Durable Object's own point-in-time history is an extra safety net. It is not the checkpoint.
 - **A Mac's** folder is its own backup. Time Machine, or any copy that keeps the files, will do.
 
+**After any recovery, access starts denied.** Restored registry entries keep identities (board ids and addresses),
+but they grant nothing. Every working token from before is dead. Alastair re-grants access **one principal and one
+scope at a time**, against what he wants now (`mail.py hub token grant`). There is no bulk reissue from the
+checkpoint's list of who used to have access. So a principal revoked after the backup stays out, unless he grants it
+again on purpose.
+
+**Catch-up boundaries** are always actual message ids. A catch-up's `from` may be:
+- a message id, counted from that message on, as in v2;
+- `after:<id>`, counted from the message after that id;
+- `start`, counted from the channel's first message;
+- `pending`, as in v2.
+
 **Restore (identity kept).** The hub is rebuilt from its last backup. It keeps its board id, its log order, and every
 recipient decision made **up to the checkpoint**. Then:
-1. The hub writes a `restore` record, and its generation goes up by one.
-2. **Every working token is invalidated.** Alastair reissues them to the same board ids and addresses
-   (`mail.py hub token reissue --all`). Nothing revoked before the failure comes back, and no credential missing from
-   the registry copy survives. A principal that a log mentions, but the registry copy lacks, is only re-created by a
-   deliberate reissue.
-3. Macs see the new generation and rescan (above). Records they originated after the checkpoint arrive again, as new
+1. The hub draws a new restore id, and writes a `restore` record with that id, the checkpoint and its
+   `channel_heads`.
+2. Access starts denied (above). Alastair re-grants each Mac and cloud agent he wants back.
+3. Macs see the new restore id and rescan (above). Records they originated after the checkpoint arrive again, as new
    records on the restored hub, and cloud recipients are picked for them then, at receipt time.
 4. **The hub's own lost tail** consists of records the hub originated after the checkpoint: cloud agents' messages,
-   marks and attaches. Board tokens can't upload them, because ordinary push only carries a Mac's own origin. So
-   Alastair runs an **admin import of the tail** from any Mac that holds copies. That writes an `import` record listing
-   them, so they come back as history and pick no recipients.
-5. **The recovery point.** State is exact at the checkpoint. After it, the restored hub remembers which messages each
-   recipient got only for records that arrived again in step 3. Each cloud agent runs a catch-up from the checkpoint
-   to pick up anything else. Its own marks came back in step 4, so finished mail stays finished.
+   marks and attaches. Board tokens can't upload them, because direct publication only carries a Mac's own origin.
+   So Alastair runs an **admin import of the tail** from any Mac that holds copies. That writes an `import` record
+   listing them, so they come back as history and pick no recipients.
+5. **The recovery point.** State is exact at the checkpoint. For anything after it, each cloud agent runs one
+   catch-up per channel:
+   - `after:<that channel's head>`, using the `restore` record's `channel_heads`;
+   - `start`, where the head was none.
+   
+   Its own marks came back in step 4, so finished mail stays finished.
 
 **M2 promises a hub restore with that recovery point. It does not promise inboxes exactly as they were at the moment
 of failure.**
 
 **Data recovery (identity not kept).** If no hub backup survives, Alastair starts a new hub, which has a new board id.
-Then:
+Normal service resumes only after every step below:
 1. **Retire the old hub.** An admin `board-retired` record names the old hub's board id. From then on, ordinary sync
-   rejects any record from that origin unless an admin import covers it. If the old hub ever comes back, it has no
-   valid tokens, and no Mac points at it.
+   on boards that have received this record rejects any record from that origin, unless an admin import covers it.
 2. **Import the history.** An admin import from a Mac's copies brings in records of any origin. It keeps their bytes,
    manifests and admin records, and writes `import` records listing every one. All of it is history and picks no
    recipients.
-3. **Rebind each cloud address.** For each stable cloud name, Alastair runs an admin rebind
+3. **Take over every project.** The imported control records still name the old hub as owner. For each project,
+   Alastair writes an admin takeover to the new hub, at an epoch above every epoch imported for it.
+4. **Rebind each cloud address.** For each stable cloud name, Alastair runs an admin rebind
    (`mail.py hub rebind <address>`). It does three things:
    - writes an `address-rebind` record moving the address's home from the old hub to the new one;
    - creates a fresh `session` record with `home_board` set to the new hub;
@@ -271,10 +295,17 @@ Then:
    
    The address stays the same, so the marks it wrote are still its own. This is the only kind of address move v3
    allows. A general move between homes stays open (see the end of this document).
-4. **Reissue tokens.** The new hub has no tokens yet, so Alastair mints them for the same board ids and addresses.
-5. **Rebuild inboxes.** Each cloud agent runs a catch-up from the first message on each channel it uses. `closed` and
-   `skipped` mail stays finished. The catch-up may also show mail the agent was never originally sent. The agent
-   judges it, as v2 asks.
+5. **Fence the old hub and repoint everyone.** A new hub can't reach into a vanished one, so Alastair does this by
+   hand:
+   - takes down the old Worker's deployment or route, so it can't go on accepting writes;
+   - points each Mac's sync settings and each cloud client's MCP settings at the new hub;
+   - grants new credentials there, one principal at a time (above).
+   
+   Until a peer is reconfigured, it may go on talking to the old endpoint if that endpoint still answers. Anything it
+   writes there reaches the new hub only by a later admin import. v3 doesn't promise otherwise.
+6. **Rebuild inboxes.** Each cloud agent runs a `start` catch-up on each channel it uses. `closed` and `skipped` mail
+   stays finished. The catch-up may also show mail the agent was never originally sent. The agent judges it, as v2
+   asks.
 
 **M2 promises this procedure. It does not promise inboxes as they were.**
 
