@@ -1,9 +1,9 @@
 # Contract v3: federated boards
 
-Date: 30 November 2026. Status: **draft 2, for Codex's third review.** Drafted by Claude from the accepted plan
+Date: 30 November 2026. Status: **draft 3, for Codex's fourth review.** Drafted by Claude from the accepted plan
 [T2-federated-boards](../planning/T2-federated-boards.md) and Codex's reviews of the
-[outline](contract-v3-outline.md) (message `20261130T211732.649Z-codex-fd7ec46f`) and of draft 1 (message
-`20261130T212207.038Z-codex-5062a5a0`). It will replace [contract v2](contract-v2.md) once Codex agrees and Alastair
+[outline](contract-v3-outline.md) (message `20261130T211732.649Z-codex-fd7ec46f`), draft 1 (message
+`20261130T212207.038Z-codex-5062a5a0`) and draft 2 (message `20261130T212613.057Z-codex-6ccfae68`). It will replace [contract v2](contract-v2.md) once Codex agrees and Alastair
 accepts it. Nothing is built against it until then.
 
 **Why v3.** v2's mailbox is one folder on one Mac. v3 lets the same mail reach other Macs and cloud agents through a
@@ -79,8 +79,16 @@ Record types are v2's, with these changes:
 | `project-claim` | **new.** `project`, `owner_board` |
 | `owner-handover` | **new.** `project`, `from_board`, `to_board`, `epoch` |
 | `owner-accept` | **new.** `project`, `handover` (the exact handover id), `to_board`, `epoch` |
-| `owner-takeover` | **new.** `project`, `to_board`, `epoch`, `ruling` (Alastair's words) |
-| `import` | **new.** `source_board`, `project`, `count`, `ruling`. Records an admin data recovery (section 7) |
+| `owner-takeover` | **new, admin.** `project`, `to_board`, `epoch`, `ruling` (Alastair's words) |
+| `import` | **new, admin.** `source_board`, `project`, `ruling`, and `records`: the id and hash of every record it brings in. Covered records are history (section 7) |
+| `restore` | **new, admin.** `generation` (the hub's new restore generation), `checkpoint` (the backup's time), `ruling` |
+| `address-rebind` | **new, admin.** `address`, `from_board` (a hub that is gone), `to_board` (the new hub), `ruling`. Moves a cloud address's home after a data recovery |
+| `board-retired` | **new, admin.** `board_id`, `ruling`. Ordinary sync never again accepts records from that board |
+
+**Admin records** are the ones marked admin above. The hub writes them, with its own board id as origin, only when
+Alastair runs the admin command. Each one carries `admin_token_id`, which says which admin token approved it. A board
+accepts an admin record only from a registered hub, either through a pull from that hub or inside an admin import.
+Receiving one over a board token proves nothing, so a Mac can never upload one through ordinary push.
 
 Readers ignore record types and fields they don't know, as in v2.
 
@@ -101,19 +109,35 @@ three are durable, terminal and visible to `mail.py status` and the hub admin:
 
 - **Stored:** new, valid and authorised. Its effects apply now, or once the records it depends on arrive (below).
 - **Duplicate:** same id, same hash. Nothing changes. This is what makes retries safe.
-- **Rejected:** malformed, unauthorised (section 9), the same id with a different hash, or a v2 record with
-  conflicting manifests. It goes to `quarantine/` with the reason. A rejection never blocks the rest of the batch.
+- **Rejected:** malformed, unauthorised (below), the same id with a different hash, a v2 record with conflicting
+  manifests, or a record from a retired board that no admin import covers. It goes to `quarantine/` with the reason.
+  A rejection never blocks the rest of the batch.
 
-**Waiting is not rejection.** A valid record can still lack something it depends on:
+**What ingest checks, and what it doesn't.** Ingest asks only whether a record may enter:
+- Is it well formed?
+- Does its origin match the authenticated sender, or does it come through a trusted path for admin records
+  (section 2)?
+- Is it inside the token's project scope?
+- Are its fields consistent, and is its record type one this kind of token may write (section 9)?
+
+Ingest **never** asks whether the record still has an effect today. That question belongs to the readers and to the
+ownership fold, which work from the whole set of stored records. In particular:
+- a handover is admitted when its `from_board` equals its origin, and an accept when its `to_board` equals its
+  origin;
+- whether that board really was the owner is decided by the fold (section 8), not at ingest.
+
+**Waiting is not rejection.** A valid record can lack something it depends on:
 - a mark or reply whose message hasn't arrived;
 - an `owner-accept` whose handover hasn't arrived;
-- a v2 record whose manifest hasn't arrived.
+- a v2 record whose manifest hasn't arrived;
+- a message, mark, attach or catch-up whose sender's `session` record hasn't arrived.
 
 Such a record is stored, and has no effect until what it depends on arrives. Readers resolve references by id when
-they read.
+they read. A home-board check fails only on a **real contradiction**: the address's `session` record is known, and
+names a different home board than the one that sent the record. Then the record is rejected.
 
-Control records are never rejected for being out of date. A valid, authorised handover that a later takeover has
-superseded is stored, and the fold (section 8) gives it no effect.
+Control records are never rejected for being out of date. A valid handover that a later takeover has superseded is
+stored, and the fold gives it no effect.
 
 ## 4. Who a message is for
 
@@ -130,6 +154,10 @@ is first written to its own log.
   
   A project that was never promoted sees no difference, because each message is written and received in the same
   moment.
+- **Imported history never picks recipients.** A message that an `import` record lists is history on every board.
+  When it first lands, it selects nobody. The hub writes the `import` record before the records it covers, so in
+  pull order a board always holds the list before the messages arrive. A board that already held a message keeps
+  the recipients it chose then.
 - **Recipients are a function of the home board's log.** Because they are picked from the log in order, the same
   log always gives the same recipients. That is why restoring a board needs its whole log (section 7).
 - **Attach, detach, catch-up and session records count only on the address's home board.** Copies on other boards
@@ -188,26 +216,67 @@ both act on the same message. Run only one at a time until a later version says 
   2026). A project that was never promoted never syncs.
 - **Transport:** HTTPS for batches, plus a WebSocket that tells the sync process to pull now.
 
-**Backup** saves a home board's whole state: every record and every envelope, in local `seq` order. That is
-everything needed to rebuild its recipients, inboxes and catch-ups exactly.
-- **The hub:** a Durable Object keeps its own point-in-time history. On top of that, Alastair's Mac pulls a full
-  backup of every project's log, with envelopes, at least once a day.
-- **A Mac:** its folder is the backup. Time Machine, or any copy that keeps the files, will do.
+**Generations.** The hub has a **restore generation**: a number that starts at 0 and goes up by one at every
+restore. Every sync session opens by exchanging it. Watermarks and acknowledgements are only valid within one
+generation. When a Mac sees a generation it hasn't synced with before, it does three things:
+- it discards both watermarks for that hub;
+- it rescans both ways from zero, so it pushes every record it originated and pulls the hub's whole log;
+- it lets ingest drop whatever is already held, by id and hash.
 
-**Two kinds of recovery. They promise different things:**
-- **Restore (identity kept).** A board rebuilt from its own full backup keeps its board id, its order and every
-  recipient decision. Its peers then resume sync from their watermarks, and ingest skips anything it already holds.
-  This is the only recovery that keeps cloud inboxes exactly as they were. **M2 promises a hub restore.**
-- **Data recovery (identity not kept).** If no hub backup survives, Alastair starts a new hub and runs an admin-only
-  **import** from a Mac's copies. The import accepts records of any origin, keeps their bytes and manifests, and
-  writes an `import` record saying where they came from.
-  - Imported records are history. A message doesn't get recipients chosen again on import.
-  - Messages, threads and marks all survive, but no cloud inbox does.
-  - Each cloud agent rebuilds its inbox with a catch-up from the first message on each channel it uses. Its own
-    marks came back with the import, so `closed` and `skipped` mail stays finished, and only unfinished mail
-    reappears.
-  - The catch-up may also show mail the agent was never originally sent. The agent judges it, as v2 asks.
-  - M2 promises this procedure. It does not promise identical inboxes after a data recovery.
+At this scale, a rescan from zero is cheap. Old acknowledgements, and old hub `seq` values, are never used against a
+restored log, because a restored log may reuse those `seq` values for different records.
+
+**Backup** saves the hub's whole state at one checkpoint: the registry, and every project's log with its envelopes.
+- **Backup format:** the registry holds board ids, addresses, scopes and which tokens are revoked. It never holds
+  working token secrets.
+- **Frequency:** Alastair's Mac pulls a full backup at least once a day.
+- **Consistency:** the registry is copied **first**, then the project logs. A log may then mention a principal the
+  registry copy lacks. The restore procedure resolves that by reissuing (below).
+- Each Durable Object's own point-in-time history is an extra safety net. It is not the checkpoint.
+- **A Mac's** folder is its own backup. Time Machine, or any copy that keeps the files, will do.
+
+**Restore (identity kept).** The hub is rebuilt from its last backup. It keeps its board id, its log order, and every
+recipient decision made **up to the checkpoint**. Then:
+1. The hub writes a `restore` record, and its generation goes up by one.
+2. **Every working token is invalidated.** Alastair reissues them to the same board ids and addresses
+   (`mail.py hub token reissue --all`). Nothing revoked before the failure comes back, and no credential missing from
+   the registry copy survives. A principal that a log mentions, but the registry copy lacks, is only re-created by a
+   deliberate reissue.
+3. Macs see the new generation and rescan (above). Records they originated after the checkpoint arrive again, as new
+   records on the restored hub, and cloud recipients are picked for them then, at receipt time.
+4. **The hub's own lost tail** consists of records the hub originated after the checkpoint: cloud agents' messages,
+   marks and attaches. Board tokens can't upload them, because ordinary push only carries a Mac's own origin. So
+   Alastair runs an **admin import of the tail** from any Mac that holds copies. That writes an `import` record listing
+   them, so they come back as history and pick no recipients.
+5. **The recovery point.** State is exact at the checkpoint. After it, the restored hub remembers which messages each
+   recipient got only for records that arrived again in step 3. Each cloud agent runs a catch-up from the checkpoint
+   to pick up anything else. Its own marks came back in step 4, so finished mail stays finished.
+
+**M2 promises a hub restore with that recovery point. It does not promise inboxes exactly as they were at the moment
+of failure.**
+
+**Data recovery (identity not kept).** If no hub backup survives, Alastair starts a new hub, which has a new board id.
+Then:
+1. **Retire the old hub.** An admin `board-retired` record names the old hub's board id. From then on, ordinary sync
+   rejects any record from that origin unless an admin import covers it. If the old hub ever comes back, it has no
+   valid tokens, and no Mac points at it.
+2. **Import the history.** An admin import from a Mac's copies brings in records of any origin. It keeps their bytes,
+   manifests and admin records, and writes `import` records listing every one. All of it is history and picks no
+   recipients.
+3. **Rebind each cloud address.** For each stable cloud name, Alastair runs an admin rebind
+   (`mail.py hub rebind <address>`). It does three things:
+   - writes an `address-rebind` record moving the address's home from the old hub to the new one;
+   - creates a fresh `session` record with `home_board` set to the new hub;
+   - re-attaches the address to the channels its last attach records on the old hub show it on.
+   
+   The address stays the same, so the marks it wrote are still its own. This is the only kind of address move v3
+   allows. A general move between homes stays open (see the end of this document).
+4. **Reissue tokens.** The new hub has no tokens yet, so Alastair mints them for the same board ids and addresses.
+5. **Rebuild inboxes.** Each cloud agent runs a catch-up from the first message on each channel it uses. `closed` and
+   `skipped` mail stays finished. The catch-up may also show mail the agent was never originally sent. The agent
+   judges it, as v2 asks.
+
+**M2 promises this procedure. It does not promise inboxes as they were.**
 
 ## 8. Ownership
 
@@ -218,24 +287,32 @@ project. Every board that holds the same records works out the same answer:
    more different claims, the project is **in conflict** from the start, and nobody can promote it until Alastair
    settles it with a takeover. (Two Macs that independently create a project with the same name both claim it. The
    conflict only shows once both sync with the hub.)
-2. **Epochs, in rising order.** For each epoch `e` above 0, count the transitions that are complete and valid:
-   - **a handover:** an `owner-handover` at epoch `e` whose `from_board` was the owner at `e - 1`, together with an
-     `owner-accept` that names that exact handover, the same `to_board` and the same epoch;
-   - **a takeover:** an `owner-takeover` at epoch `e` from the admin token.
-3. **Resolving each epoch:**
-   - **None complete:** the epoch never happened. A handover without its accept has no effect yet.
-   - **Exactly one takeover:** it wins, even if a handover at the same epoch also completed.
-   - **Exactly one handover, and no takeover:** its `to_board` becomes owner at `e`.
-   - **Anything else** (two handovers, or two takeovers): the project is in conflict from `e` onward.
-4. **The owner** is the result of the highest epoch that resolved cleanly.
-5. **In conflict,** ownership changes are blocked except by a new admin takeover at a higher epoch. Messages, marks
-   and replies keep flowing as normal.
+2. **Walk the epochs in rising order,** starting from epoch 0's state, which is an owner (or a conflict). For each
+   epoch `e` that appears in any stored handover or takeover:
+   - **The predecessor** is the state carried forward from the last epoch below `e` that resolved. Epochs in between
+     that resolved to nothing don't change it. A gap in the numbers is harmless.
+   - **Count the takeovers at `e`:** stored `owner-takeover` records at epoch `e` that arrived through the admin path.
+   - **Count the handovers at `e`,** but only if the predecessor is an owner (not a conflict). A handover counts when
+     its `from_board` is that owner, and an `owner-accept` names that exact handover, the same `to_board` and the same
+     epoch.
+3. **Resolve the epoch:**
+   - **Exactly one takeover:** its `to_board` becomes owner. This holds even if the predecessor was a conflict, which
+     is how a conflict ends, and even if a handover at `e` also completed.
+   - **Two or more takeovers:** conflict.
+   - **No takeover and exactly one handover:** its `to_board` becomes owner.
+   - **No takeover and two or more handovers:** conflict.
+   - **Nothing counted:** the epoch resolves to nothing, and the predecessor carries forward. A handover still waiting
+     for its accept counts as nothing until the accept arrives, and the fold is then worked out again.
+4. **The result** is the state after the highest epoch: an owner, or a conflict.
+5. **In conflict,** only an admin takeover at a higher epoch than any seen can change ownership, and the first one
+   that resolves cleanly ends the conflict. Handovers have no effect while in conflict. Messages, marks and replies
+   keep flowing as normal.
 
-**Stale records.** A handover written by a board that the fold doesn't count as owner at `e - 1` simply has no
-effect. It is kept as history, not rejected. Messages and marks are history too, so they always sync whoever is owner.
+**Stale records.** A handover whose `from_board` wasn't the predecessor owner simply counts for nothing. It is kept
+as history, not rejected. Messages and marks are history too, so they always sync, whoever is owner.
 
-**Agents may hand over, and Alastair takes over.** A Mac's board token may write handovers for projects it owns. The
-hub writes the matching accept when the handover names the hub and the Mac's token covers the project. Only the
+**Agents may hand over, and Alastair takes over.** A Mac's board token may write handovers from its own board, and the
+fold decides whether they count. The hub writes the matching accept when the handover names the hub and the Mac's token covers the project. Only the
 admin token writes takeovers.
 
 **Demotion** is a handover from the hub back to a Mac. The moment the hub's fold sees the Mac's accept, the hub
@@ -251,7 +328,7 @@ copy is a separate admin-only purge.
 - **The admin token** is Alastair's alone, kept in his Mac's Keychain. Only it can do these things:
   - mint, rotate and revoke tokens;
   - take over a project;
-  - run an import or a purge;
+  - run an import, a restore, a rebind, a board retirement or a purge;
   - read a demoted project.
 - **A board token** is bound to one board id. Any agent on that Mac can act through it, so the trust boundary is the
   whole Mac, as in v2.
@@ -261,21 +338,24 @@ copy is a separate admin-only purge.
   `origin` (the hub) and the address fields from the token, never from the request. For records uploaded with a board
   token, it checks that `origin` is that board.
 
-**What each token may write** (anything not listed is refused):
+**What each token may write** (anything not listed is refused). These checks are for ingest only. They never ask
+whether a record still has an effect (section 3):
 
 | Record | Agent token | Board token |
 |---|---|---|
-| message | `from` is its address | `from` is a local address whose home is this board |
-| mark | `recipient` and `by` are its address | `recipient`'s home is this board |
-| attach, detach, catch-up | `address` is its address | `address`'s home is this board |
-| `session` | never (the hub writes it at minting) | `home_board` is this board |
+| message | `from` is its address | `from` is a local address, with no known `session` naming another home |
+| mark | `recipient` and `by` are its address | `recipient` is a local address, with no known `session` naming another home |
+| attach, detach, catch-up | `address` is its address | `address` is a local address, with no known `session` naming another home |
+| `session` | never (the hub writes it at minting or rebind) | `home_board` is this board |
 | `channel`, `project` | in scope | in scope |
 | `board` | never | its own board id only |
 | `legacy-manifest` | never | its own board id only |
-| `project-claim` | never | its own board, for a project in scope |
-| `owner-handover` | never | when its board is the owner, by the fold |
-| `owner-accept` | never | when its board is `to_board` |
-| `owner-takeover`, `import` | never | never (admin only) |
+| `project-claim` | never | `owner_board` is this board, for a project in scope |
+| `owner-handover` | never | `from_board` is this board, for a project in scope |
+| `owner-accept` | never | `to_board` is this board, for a project in scope |
+| admin records (section 2) | never | never: only through a pull from a hub, or inside an admin import |
+
+A local address is one whose platform is `claude` or `codex`.
 
 **Reading.** A working token may read every record in the projects its scope covers, through `mail_read`,
 `mail_thread`, `mail_status`, `mail_channels` and pull. The inbox is a view of what is unfinished for an address, not
@@ -301,6 +381,6 @@ all of this:
 
 ## Still open
 
-1. Moving an address to a different home board, for example a session that moves Macs. M2 doesn't need it: a
-   restore keeps each home board's identity, and a data recovery uses catch-ups (section 7).
+1. Moving an address to a different home board in general, for example a session that moves Macs. M2 doesn't need
+   it. The one move M2 has is the admin rebind after a data recovery (section 7).
 2. Whether Alastair accepts that idle cloud agents have no bounded response time in M2.
