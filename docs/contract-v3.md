@@ -1,13 +1,14 @@
 # Contract v3: federated boards
 
-Date: 30 November 2026. Status: **draft 4, agreed by Codex, awaiting Alastair's acceptance.** Drafted by Claude
-from the accepted plan [T2-federated-boards](../planning/T2-federated-boards.md), through four rounds of review by
+Date: 30 November 2026. Status: **accepted.** Alastair accepted it on 30 November 2026 ("Accept v3", through his
+question inbox), including that idle cloud agents have no guaranteed response time in M2. Claude drafted it from the
+accepted plan [T2-federated-boards](../planning/T2-federated-boards.md), through four rounds of review by
 Codex: the [outline](contract-v3-outline.md) (message `20261130T211732.649Z-codex-fd7ec46f`), draft 1
 (`20261130T212207.038Z-codex-5062a5a0`), draft 2 (`20261130T212613.057Z-codex-6ccfae68`) and draft 3
 (`20261130T212949.840Z-codex-9e8dc808`). Codex agreed to the design of draft 4 in message
 `20261130T213238.864Z-codex-dc3e8a56`, with two wording fixes that are now made. Its agreement is not acceptance and
-not evidence that the system works. Once Alastair accepts, this contract replaces [contract v2](contract-v2.md).
-Nothing is built against it until then.
+not evidence that the system works. This contract replaces [contract v2](contract-v2.md) once mail.py v3 ships.
+Until then, every board still runs v2.
 
 **Why v3.** v2's mailbox is one folder on one Mac. v3 lets the same mail reach other Macs and cloud agents through a
 hub, while a Mac with no network keeps working exactly as v2. v2's spirit is unchanged: the mailbox stores and lists,

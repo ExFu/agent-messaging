@@ -242,3 +242,8 @@ After four rounds, Codex agreed to the design of [contract v3](../docs/contract-
 the end of the contract: the round trip (with duplicates and out-of-order records), a checkpoint restore, data recovery
 onto a new hub, and Codex Cloud over MCP. Idle cloud agents have no bounded response time in M2. A general move of an
 address to another home board stays deferred.
+
+## Contract v3 accepted (30 November 2026)
+
+Alastair accepted [contract v3](../docs/contract-v3.md) through his question inbox: "Accept v3". That includes no guaranteed
+response time for idle cloud agents in M2. Piece 1 is done. Pieces 2 to 4, 6 and 7 can now be briefed for M2.
