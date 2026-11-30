@@ -89,7 +89,8 @@ Unchanged. Marks are records, so they sync like messages. One recipient's marks 
 - Push sends local records in the namespace newer than the cursor. Pull fetches hub records in the namespace newer
   than the cursor. Both ingest as in section 3.
 - The hub accepts records only from tokens allowed for that namespace, and only with the right `origin` for the token.
-- Records in local-only namespaces never sync. Promotion starts syncing a namespace from its first record.
+- Records in local-only namespaces never sync. Promotion starts syncing a namespace from its first record, and
+  covers every channel in it: no channel in a promoted project stays local (ruled 30 November 2026).
 - The transport is HTTPS for batches, plus a WebSocket or long-poll that tells the sync process to pull now.
 
 ## 8. Ownership: new

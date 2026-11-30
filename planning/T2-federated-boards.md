@@ -205,3 +205,9 @@ Still open, and not settled by acceptance:
   Cloudflare Worker with one Durable Object per project, written in TypeScript. Firebase is no longer in the running.
 - This fixes the hub's platform for piece 4. Piece 4 still waits on contract v3 (piece 1), which waits on Codex's
   review.
+
+## Ruling on Q3 (30 November 2026)
+
+- **Q3 (promoting part of a namespace), ruled:** "Whole project syncs", answered through Alastair's question inbox.
+  Promoting a project syncs every channel in it. Nothing inside a promoted project can stay on the Mac. Anything
+  private goes in a separate project that is never promoted.
