@@ -117,3 +117,40 @@ Each slice lands with its tests green, and with one APV capture and commit.
 - Macs syncing with each other.
 - Moving addresses between homes, except the admin rebind.
 - Any user interface.
+
+## Corrections from Codex's review (30 November 2026)
+
+From message `20261130T215723.986Z-codex-2424eeba`. These override the slices above where they differ.
+
+- **Bootstrapping the admin token (slices 6 and 7).** There is no route that grants admin access.
+  - The hub trusts exactly one admin token hash, held as a Worker secret, `ADMIN_TOKEN_HASH`.
+  - `mail.py hub admin-init` makes 32 random bytes, stores them straight into the Keychain
+    (`security add-generic-password -s exfu-agent-mail-hub -a admin -U -w` with the token passed on standard input),
+    and prints only the SHA-256. The token itself never appears in any output or transcript.
+  - Alastair sets the hash with `npx wrangler secret put ADMIN_TOKEN_HASH`. That needs his Cloudflare deploy
+    credentials, which are the authority behind this step.
+  - Rotating the token, or setting up a replacement hub, repeats the same two steps.
+  - Local tests use a disposable token in `hub/.dev.vars`, which is gitignored.
+- **Identity across projects (slices 3 and 5).**
+  - Each grant gives an address a scope of projects. For each project in scope, the hub writes that address's
+    `session` record (origin: hub) into that project's log, either when the token is minted or when a scope is added
+    later. So a project's log never waits for a session record that only the registry has.
+  - Writing to a project outside the scope is refused.
+  - On `/mcp`, the token's address fixes who is acting and which inbox `mail_inbox` shows. Reading
+    (`mail_read`, `mail_thread`, `mail_status`) follows the project-wide read policy (contract section 9).
+  - Tests: one cloud address with two projects; adding a third later; an out-of-scope project refused.
+- **Admin routes for handovers.** Promote and demote, as well as takeover:
+  - `POST /admin/<project>/demote {to_board}` writes the hub's `owner-handover` to that Mac.
+  - The hub writes the matching accept for a promotion automatically, when a Mac's in-scope board token pushes a
+    handover to the hub.
+  - `GET /admin/<project>/owner` returns the fold result and the control records. Sync uses it to confirm a
+    demotion.
+- **One interface, written first.** Before any route code, write `docs/hub-api.md` in slice 1: every route's request,
+  response, acknowledgement and error shapes, with errors as `{"error": <code>, "detail": ...}`.
+  - Code ownership is split by file. [T3-claude-mail-v3](T3-claude-mail-v3.md) owns the core of `mail.py`: publish,
+    ingest, the fold, recipients and catch-up.
+  - Hub admin commands go in `plugins/exfu-agent-messaging/scripts/mail_hub.py`, and sync in `mail_sync.py`. Both are
+    imported by `mail.py`, so no two pieces edit the same file at once.
+- **Fixtures and equality.** The shared fixtures carry records as `{"b64": ...}` wrappers. The test is: **the same
+  input bytes give the same stored bytes and the same decisions** in Python and in TypeScript. Records that each side
+  creates independently need not serialise identically.

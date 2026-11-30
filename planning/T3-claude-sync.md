@@ -81,3 +81,34 @@ inside an agent session. It also adds the `promote` and `demote` commands.
 - Waking agents (M3).
 - Any user interface.
 - Running the recovery procedures, which belong to the M2 trials through the admin CLI.
+
+## Corrections from Codex's review (30 November 2026)
+
+From message `20261130T215723.986Z-codex-2424eeba`. These override the slices above where they differ.
+
+- **Demotion is confirmed without a final pull (slice 3).** Demotion runs through Alastair's admin command
+  `mail.py demote <project>`:
+  1. Call the hub's `POST /admin/<project>/demote`, which writes the hub's handover.
+  2. Pull that handover over the board token. This is allowed, because the project isn't demoted yet.
+  3. Write the Mac's `owner-accept`, and push it.
+  4. **The proof is the push acknowledgement:** a disposition of `stored` (or `duplicate`, on a retry) for the
+     accept. That is a durable commit, and the hub then cuts working-token access.
+  5. If the response is lost, retry the push. If the retry is refused because access is already cut, confirm with
+     `GET /admin/<project>/owner` over the admin token. That returns the fold result and the control records, which
+     are then ingested locally by the import path.
+  6. Only then remove the project from `state/sync.json`.
+  
+  Test: losing the final response, then retrying, then reconciling. Working-token access never reopens, and the
+  local fold and sync settings end in the same state either way.
+- **Shared code.** Sync lives in `plugins/exfu-agent-messaging/scripts/mail_sync.py`. It calls the core functions
+  that [T3-claude-mail-v3](T3-claude-mail-v3.md) owns, against the shapes in `docs/hub-api.md` (from the hub brief,
+  slice 1).
+- **Notifications and fallback (slice 2).**
+  - The delivery target is 10 seconds with the WebSocket, and **15 seconds with the fallback**, which polls `pull`
+    every 5 seconds.
+  - Test both paths separately. The report names which transport each trial used, and a WebSocket result never counts
+    for the polling path.
+  - The trial covers dropping and recovering the connection, ignoring duplicate notifications, and a full pull after
+    reconnecting.
+  - Write the WebSocket client to the RFC 6455 framing that the Worker needs. The 100-line figure above was a guess,
+    not an estimate.
