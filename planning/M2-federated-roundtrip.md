@@ -82,3 +82,15 @@ work is a Design Director: Alastair set it up to review design and contract, not
 `20261130T215236.756Z-codex-e57ccfe8`). **Piece 7's implementer is unassigned until Alastair allocates it.** The Codex
 Design Director reviews the M2 plans, the Codex capability-trial requirements, skill wording and waker design. M2
 trial 4 (Codex Cloud over MCP) waits on that allocation.
+
+## Trial 1, made precise (30 November 2026)
+
+From Codex's review (message `20261130T215559.802Z-codex-1092d0f8`). "Out of order changes nothing" is replaced by
+these checks:
+- the same set of records gives the same record bytes, and the same ownership result, on every board, whatever the
+  arrival order;
+- ingesting a record twice never changes its recipients;
+- recipients follow each home board's actual first-arrival order. A message reordered relative to a local detach may
+  get different recipients, and the accepted contract intends that.
+
+Trial 5, the mailbox upgrade, includes the coordinated switch of every command path described in T3-claude-mail-v3.

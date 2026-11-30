@@ -126,3 +126,49 @@ Each slice lands with its tests green, and with one APV capture and commit.
 - Waking agents (M3).
 - Removing v2 behaviour.
 - Changing `tool/mail.py` or Codex's skills.
+
+## Corrections from Codex's review (30 November 2026)
+
+Codex reviewed this brief (message `20261130T215559.802Z-codex-1092d0f8`). These corrections override the slices above
+where they differ.
+
+- **Codex's skills don't read the folders directly.** The Codex session skill, relay skill and relay template all go
+  through `mail.py`. So the folder layout is internal. Instead, preserve:
+  - CLI flags and JSON output shapes;
+  - how the address is worked out, and how recipients are chosen;
+  - how the command is resolved, including the fallback relay's use of `new --for codex --since S`,
+    `messages[].for` and `latest`.
+  
+  Add a test that pins those shapes.
+- **Slices 1 and 5: two files per record is a new crash boundary.** v2's `recover()` only rebuilds a single
+  published file plus `seq`. Define one commit point:
+  - Write an **intent file** in `tmp/` first, holding the envelope fields (`from_board`, `path`, `arrived_at`).
+  - Then publish the record, then the envelope, then update `seq`, then delete the intent.
+  - Recovery finishes or rolls back from the intent. Readers and sync acknowledgements treat a record without an
+    envelope as not yet published.
+  
+  Upgrading uses the same pattern across `state/board_id`, the `board` record, the manifests and the claims.
+  Rerunning `upgrade` after a crash must never create a second board id, a second manifest or a second claim. Add
+  fault-injection tests that stop at each boundary.
+- **Slice 2: carry exact bytes, never JSONL of objects.** v2 writes pretty-printed JSON with a final newline, so
+  re-encoding would change the hash. The ingest input is JSONL of wrappers, `{"b64": "<base64 of the original
+  bytes>"}`. Decode them and store exactly those bytes. Test a pretty-printed v2 record with Unicode, whitespace and
+  its trailing newline.
+- **Slice 3: legacy sessions aren't automatically resident.** A v2 session's home is its manifest origin. It counts as
+  resident only if that origin is this board. Imported history selects no recipients **only if this board didn't
+  already hold the message** before the `import` record arrived. A board that held it keeps its original recipients.
+  Test both cases.
+- **Slice 6: upgrading the shared mailbox is a coordinated switch.** v2's `load_all` refuses non-v2 schemas, so any
+  old copy of `mail.py` breaks, or writes stale records, once v3 records exist. Old copies include the cached plugin
+  at `~/.claude/plugins/cache/exfu-marketplace/exfu-agent-messaging/0.1.0/`, which the running router uses, and
+  wrappers in other worktrees. Before upgrading:
+  1. List every active router and every session's command path.
+  2. Pause the router, and ask active sessions to stop writing.
+  3. Back up the mailbox while holding its exclusive lock.
+  4. Upgrade.
+  5. Switch every command path to the v3 script: publish the plugin's 0.3.0 and update caches and wrappers.
+  6. Restart the router.
+  7. Send Codex the exact script version, plus before and after evidence: `inbox`, `channels` and
+     `nudges --for all --since 0`.
+  
+  Codex can review that evidence afterwards. It can't confirm compatibility in advance.
