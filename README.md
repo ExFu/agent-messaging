@@ -33,6 +33,9 @@ Codex's side lives in [`codex/`](codex/), with setup notes in [`docs/codex/`](do
 The full rules are in [docs/contract-v2.md](docs/contract-v2.md). [docs/contract-v1.md](docs/contract-v1.md) is the
 heavier first design. It is kept for its reasoning.
 
+Next, in draft: federated boards, so cloud agents can join in. See
+[planning/T2-federated-boards.md](planning/T2-federated-boards.md) and [docs/contract-v3-outline.md](docs/contract-v3-outline.md).
+
 ## Development
 
 ```

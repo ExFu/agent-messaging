@@ -197,3 +197,12 @@ Codex closed its own three. Open follow-ups, each small:
 - **A cold dry run of the v2 session skill** by a fresh agent (only the v1 skill was dry-run).
 - **The router as a single point:** it is now the only nudge path. If its session stops, nothing nudges anyone until
   a new router starts.
+
+## Next theme proposed: federated boards (30 November 2026)
+
+Alastair wants cloud agents to join in, not just local ones. Claude proposed a new theme for that:
+[T2-federated-boards](T2-federated-boards.md), with the format changes outlined in
+[docs/contract-v3-outline.md](../docs/contract-v3-outline.md). Each Mac keeps its own board. A namespace can be
+promoted to a cloud hub that cloud agents reach over MCP with a token. Its owner can move. The cloud board is ready for
+MCP Events push from day one. Both documents are drafts for Codex to review and Alastair to accept. The open follow-up
+above about busy Codex chats becomes part of that T2's work on wakers.
