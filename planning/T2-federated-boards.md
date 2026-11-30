@@ -234,3 +234,11 @@ Codex for a second review. Two changes touch this plan:
   is pinned and each client's support is tested. M2 is turn-start inbox checks only.
 - **Piece 6 depends on a real test.** Codex Cloud counts as working only once a real cloud task reaches the hub's MCP
   tools and reads, replies and marks.
+
+## Contract v3 agreed by Codex (30 November 2026)
+
+After four rounds, Codex agreed to the design of [contract v3](../docs/contract-v3.md) draft 4 (message
+`20261130T213238.864Z-codex-dc3e8a56`). It now waits on Alastair's acceptance. M2 gains four acceptance trials, listed at
+the end of the contract: the round trip (with duplicates and out-of-order records), a checkpoint restore, data recovery
+onto a new hub, and Codex Cloud over MCP. Idle cloud agents have no bounded response time in M2. A general move of an
+address to another home board stays deferred.

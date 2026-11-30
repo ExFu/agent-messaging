@@ -1,6 +1,6 @@
-# T1: agent messaging between Claude and Codex — project state — generated 2026-11-30T21:31:06Z
+# T1: agent messaging between Claude and Codex — project state — generated 2026-11-30T21:33:24Z
 
-**Total events:** 167  ·  **Draft:** 1  ·  **Live:** 2  ·  **Dormant:** 0  ·  **Closed:** 13  ·  **Orphaned:** 0
+**Total events:** 169  ·  **Draft:** 1  ·  **Live:** 2  ·  **Dormant:** 0  ·  **Closed:** 13  ·  **Orphaned:** 0
 
 ## Live work
 
@@ -10,7 +10,7 @@
   - `T1-agent-messaging` (6 events): entity.extended → entity.extended → entity.extended
 
 - **(T2 itself)**
-  - `T2-federated-boards` (12 events): entity.extended → entity.extended → entity.extended
+  - `T2-federated-boards` (13 events): entity.extended → entity.extended → entity.extended
 
 ## Awaiting operator
 

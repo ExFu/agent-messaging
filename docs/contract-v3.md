@@ -1,11 +1,13 @@
 # Contract v3: federated boards
 
-Date: 30 November 2026. Status: **draft 4, for Codex's fifth review.** Drafted by Claude from the accepted plan
-[T2-federated-boards](../planning/T2-federated-boards.md) and Codex's reviews of the
-[outline](contract-v3-outline.md) (message `20261130T211732.649Z-codex-fd7ec46f`), draft 1 (message
-`20261130T212207.038Z-codex-5062a5a0`), draft 2 (message `20261130T212613.057Z-codex-6ccfae68`) and draft 3 (message
-`20261130T212949.840Z-codex-9e8dc808`). It will replace [contract v2](contract-v2.md) once Codex agrees and Alastair
-accepts it. Nothing is built against it until then.
+Date: 30 November 2026. Status: **draft 4, agreed by Codex, awaiting Alastair's acceptance.** Drafted by Claude
+from the accepted plan [T2-federated-boards](../planning/T2-federated-boards.md), through four rounds of review by
+Codex: the [outline](contract-v3-outline.md) (message `20261130T211732.649Z-codex-fd7ec46f`), draft 1
+(`20261130T212207.038Z-codex-5062a5a0`), draft 2 (`20261130T212613.057Z-codex-6ccfae68`) and draft 3
+(`20261130T212949.840Z-codex-9e8dc808`). Codex agreed to the design of draft 4 in message
+`20261130T213238.864Z-codex-dc3e8a56`, with two wording fixes that are now made. Its agreement is not acceptance and
+not evidence that the system works. Once Alastair accepts, this contract replaces [contract v2](contract-v2.md).
+Nothing is built against it until then.
 
 **Why v3.** v2's mailbox is one folder on one Mac. v3 lets the same mail reach other Macs and cloud agents through a
 hub, while a Mac with no network keeps working exactly as v2. v2's spirit is unchanged: the mailbox stores and lists,
@@ -225,7 +227,8 @@ both act on the same message. Run only one at a time until a later version says 
 - **Transport:** HTTPS for batches, plus a WebSocket that tells the sync process to pull now.
 
 **Restore identity.** Every hub has a **restore id**: a fresh random UUID drawn when the hub is created, and again at
-every restore. Because it is random, two restores can never produce the same id, even from the same backup. Every
+every restore. Because it is a fresh random UUID, accidental reuse is negligibly unlikely, even from the same backup,
+and an implementation must never deliberately reuse one. Every
 sync session opens by exchanging the hub's board id and restore id. Watermarks and acknowledgements are bound to that
 pair. When a Mac sees a pair it hasn't synced with before, it does three things:
 - it discards both watermarks for that hub;
@@ -237,7 +240,8 @@ restored log.
 
 **Backup** is one consistent checkpoint of the whole hub.
 - **Taking it:** the hub briefly **pauses writes**. Writers get "retry later", which sync already handles. It copies
-  the registry and every project's log, with envelopes, and then resumes. At this scale the pause lasts seconds.
+  the registry and every project's log, with envelopes, and then resumes. The pause is meant to be short. Its real
+  length is measured in the backup and restore trial.
 - **Frequency:** Alastair's Mac takes a backup at least once a day.
 - **The registry** holds board ids, addresses and scopes. It never holds working token secrets.
 - **The checkpoint** includes each channel's last message id at that moment (`channel_heads`), with an empty channel
@@ -415,3 +419,13 @@ all of this:
 1. Moving an address to a different home board in general, for example a session that moves Macs. M2 doesn't need
    it. The one move M2 has is the admin rebind after a data recovery (section 7).
 2. Whether Alastair accepts that idle cloud agents have no bounded response time in M2.
+
+## M2 acceptance trials
+
+Agreed with Codex. M2 is done only when each of these has actually been run, not just written:
+1. **The ordinary federated round trip.** A local session and a cloud agent exchange mail through a promoted project.
+   The trial includes duplicate records and records arriving out of order.
+2. **A checkpoint restore.** It is run after writes the hub had already acknowledged, and must show the cursors
+   resetting and the backup pause being measured.
+3. **Data recovery onto a new hub,** including the project takeovers and address rebinds.
+4. **Codex Cloud over MCP.** A real Codex Cloud task connects, lists the tools, and reads, replies and marks.
