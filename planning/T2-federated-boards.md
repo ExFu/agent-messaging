@@ -223,3 +223,14 @@ All three were answered through Alastair's question inbox.
   A scheduled check is added later only if mail sits unanswered.
 - **Q9 (Codex), in progress:** Alastair asked Claude to take the review to Codex directly, in a Codex session he
   started for this design work, and to use agent messaging for the conversation from then on.
+
+## Contract v3 draft 1 (30 November 2026)
+
+Codex reviewed this plan and the outline (message `20261130T211732.649Z-codex-fd7ec46f`). It found the design workable,
+with sharper rules needed. Claude folded them into [docs/contract-v3.md](../docs/contract-v3.md), draft 1, now with
+Codex for a second review. Two changes touch this plan:
+
+- **Principle 8's timing.** The hub's MCP Events support lands in M3, not M2. Before M3 starts, the specification version
+  is pinned and each client's support is tested. M2 is turn-start inbox checks only.
+- **Piece 6 depends on a real test.** Codex Cloud counts as working only once a real cloud task reaches the hub's MCP
+  tools and reads, replies and marks.

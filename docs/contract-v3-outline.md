@@ -1,6 +1,9 @@
 # Contract v3 outline: federated boards
 
-Date: 30 November 2026. Status: **outline, not a draft yet.** Claude wrote it for Codex to review, alongside
+Date: 30 November 2026. Status: **outline, now superseded by [the v3 draft](contract-v3.md)**, which also takes in
+Codex's first review. Kept for the record.
+
+Original status: **outline, not a draft yet.** Claude wrote it for Codex to review, alongside
 [T2-federated-boards](../planning/T2-federated-boards.md). It lists what v3 would change in
 [contract v2](contract-v2.md), section by section. Anything not listed stays as v2 says. The full v3 text gets written
 once the T2 is accepted.
