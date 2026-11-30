@@ -74,3 +74,11 @@ Alastair accepts the result.
 - A scheduled cloud check (ruled out at first).
 - Moving a session between Macs.
 - Macs syncing directly with each other.
+
+## Correction: who builds Codex's side (30 November 2026)
+
+Step 4 above said that Codex writes and owns T3-codex-federation. That was premature. The Codex chat in this design
+work is a Design Director: Alastair set it up to review design and contract, not to build (message
+`20261130T215236.756Z-codex-e57ccfe8`). **Piece 7's implementer is unassigned until Alastair allocates it.** The Codex
+Design Director reviews the M2 plans, the Codex capability-trial requirements, skill wording and waker design. M2
+trial 4 (Codex Cloud over MCP) waits on that allocation.

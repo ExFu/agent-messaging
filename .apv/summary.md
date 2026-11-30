@@ -1,6 +1,6 @@
-# T1: agent messaging between Claude and Codex — project state — generated 2026-11-30T21:54:16Z
+# T1: agent messaging between Claude and Codex — project state — generated 2026-11-30T21:55:50Z
 
-**Total events:** 190  ·  **Draft:** 1  ·  **Live:** 7  ·  **Dormant:** 0  ·  **Closed:** 13  ·  **Orphaned:** 0
+**Total events:** 193  ·  **Draft:** 1  ·  **Live:** 7  ·  **Dormant:** 0  ·  **Closed:** 13  ·  **Orphaned:** 0
 
 ## Live work
 
@@ -10,10 +10,10 @@
   - `T1-agent-messaging` (6 events): entity.extended → entity.extended → entity.extended
 
 - **(T2 itself)**
-  - `T2-federated-boards` (15 events): entity.extended → entity.extended → entity.extended
+  - `T2-federated-boards` (16 events): entity.extended → entity.extended → entity.extended
 
 - **(milestone)**
-  - `M2-federated-roundtrip` (3 events): entity.created → relationship.spawns → entity.accepted
+  - `M2-federated-roundtrip` (4 events): relationship.spawns → entity.accepted → entity.extended
 
 - **T2-federated-boards**
   - `T3-claude-cloud-skills` (3 events): entity.created → relationship.spawns → entity.accepted

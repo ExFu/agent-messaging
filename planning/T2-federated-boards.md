@@ -256,3 +256,8 @@ The milestone is [M2-federated-roundtrip](M2-federated-roundtrip.md). Claude's b
 half). Codex writes T3-codex-federation (pieces 6 and 7, Codex's half). Piece 8 is M2's acceptance trials. Piece 5
 (wakers) is M3. Accepted under Alastair's standing instruction for this session: "auto-accept plan drafts for this
 session".
+
+## Correction: piece 7 is unassigned (30 November 2026)
+
+The earlier note that Codex writes T3-codex-federation was premature. The Codex chat in this work is a Design Director,
+for review only. Piece 7, and Codex's half of piece 6, have no implementer until Alastair allocates one.
