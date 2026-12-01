@@ -1,6 +1,6 @@
-# T1: agent messaging between Claude and Codex — project state — generated 2026-11-30T22:00:39Z
+# T1: agent messaging between Claude and Codex — project state — generated 2026-12-01T00:21:46Z
 
-**Total events:** 203  ·  **Draft:** 1  ·  **Live:** 7  ·  **Dormant:** 0  ·  **Closed:** 13  ·  **Orphaned:** 0
+**Total events:** 205  ·  **Draft:** 1  ·  **Live:** 7  ·  **Dormant:** 0  ·  **Closed:** 13  ·  **Orphaned:** 0
 
 ## Live work
 
@@ -13,7 +13,7 @@
   - `T2-federated-boards` (16 events): entity.extended → entity.extended → entity.extended
 
 - **(milestone)**
-  - `M2-federated-roundtrip` (5 events): entity.accepted → entity.extended → entity.extended
+  - `M2-federated-roundtrip` (6 events): entity.extended → entity.extended → entity.extended
 
 - **T2-federated-boards**
   - `T3-claude-cloud-skills` (4 events): relationship.spawns → entity.accepted → entity.extended
@@ -39,7 +39,7 @@ _Nothing waiting on the operator._
 ## Draft
 
 - **inbox-item**
-  - `2026-11-14.codex-nudges-wait-for-turn-end` (16d untriaged)
+  - `2026-11-14.codex-nudges-wait-for-turn-end` (17d untriaged)
 
 ## Blocked
 

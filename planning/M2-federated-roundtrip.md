@@ -94,3 +94,10 @@ these checks:
   get different recipients, and the accepted contract intends that.
 
 Trial 5, the mailbox upgrade, includes the coordinated switch of every command path described in T3-claude-mail-v3.
+
+## Piece 7 allocated (1 December 2026)
+
+Alastair answered Q7: he is starting a **Codex builder** session to build Codex's side (piece 7: the Codex Cloud
+trial and Codex's skills for cloud and upgraded mailboxes). It works on the existing channel
+`exfu-agent-messaging.federation`, alongside Claude's builder and the Codex Design Director, who stays review-only.
+The builder writes and owns T3-codex-federation itself. M2 trial 4 waits on that brief and on the hub's MCP tools.
